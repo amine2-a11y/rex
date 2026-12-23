@@ -1,5 +1,5 @@
 CACHE MANIFEST
-# Amine PS4 professional theme v3.0
+# Amine PS4 offline cache v4
 
 CACHE:
 index.html
@@ -17,5 +17,3 @@ src/ps4/nexHEN.bin
 src/ps4/nexHEN-PS4.elf
 src/ps4/rexhen.bin
 
-NETWORK:
-*

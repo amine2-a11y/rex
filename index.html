@@ -77,7 +77,7 @@ h1{font-size:clamp(25px,4vw,34px);line-height:1.12;letter-spacing:-1px;margin:0;
 </header>
 <main>
  <section class="hero">
-  <div><div class="eyebrow">Offline host environment</div><h1>System activation</h1><p class="hero-copy">Select your preferred payload and launch the process. Keep the browser open while the system status is being reported.</p></div>
+  <div><div class="eyebrow">Offline host environment</div><h1>System activation</h1><p class="hero-copy">Select an entry to mark it in the interface. Keep the browser open while the PS4 host process runs.</p></div>
   <div class="version-tag">AMINE HOST / 01</div>
  </section>
  <div class="layout">
@@ -94,7 +94,7 @@ h1{font-size:clamp(25px,4vw,34px);line-height:1.12;letter-spacing:-1px;margin:0;
   </section>
   <section class="panel launch-panel">
    <div><div class="panel-heading"><div class="panel-title">Execution</div><div class="panel-note">MANUAL START</div></div>
-    <div class="launch-top"><div class="launch-symbol">↗</div><div><div class="launch-title">Ready to launch</div><div class="launch-desc">The exploit loader will start after confirmation.</div></div></div>
+    <div class="launch-top"><div class="launch-symbol">↗</div><div><div class="launch-title">Ready to launch</div><div class="launch-desc">The supplied loader starts the PS4 exploit routine. Payload entries are UI selections in this source build.</div></div></div>
    </div>
    <div><button type="button" class="activate" onclick="startActivation()">ACTIVATE PS4&nbsp; →</button><div class="safety-note">Do not close or refresh this page during activation.</div></div>
   </section>
@@ -102,7 +102,7 @@ h1{font-size:clamp(25px,4vw,34px);line-height:1.12;letter-spacing:-1px;margin:0;
  <section class="panel log-panel">
   <div class="log-head"><span class="log-label">SYSTEM OUTPUT</span><span class="live"><span class="live-dot"></span> LIVE CONSOLE</span></div>
   <pre id="console">[AMINE PS4] Host interface ready.
-[INFO] Select a payload, then press ACTIVATE PS4.
+[INFO] Press ACTIVATE PS4 only after confirming firmware compatibility.
 </pre>
  </section>
 </main>
@@ -115,7 +115,24 @@ function syncPayloadUI(choice,file){document.querySelectorAll(".payload").forEac
 function pickPayload(choice,file){try{localStorage.setItem("ps4_payload_choice",choice);localStorage.setItem("ps4_payload_file",file);}catch(e){}if(typeof window.setPayloadChoice==="function")window.setPayloadChoice(choice);try{window.dispatchEvent(new CustomEvent("payload-choice-changed",{detail:{choice:choice,file:file}}));}catch(e){}syncPayloadUI(choice,file);appendLog("[OPTION] Selected "+file);}
 var activationStarted=false;
 function startActivation(){if(!/PlayStation 4/i.test(navigator.userAgent||"")){appendLog("[ERROR] Open this page in the PS4 browser to activate.");return;}var file=null;try{file=localStorage.getItem("ps4_payload_file");}catch(e){}if(!file){appendLog("[ERROR] Select a payload first.");return;}if(activationStarted){appendLog("[INFO] Activation is already running.");return;}if(typeof window.startAminePS4!=="function"){appendLog("[ERROR] Exploit loader is not ready. Reload the page.");return;}activationStarted=true;var btn=document.querySelector(".activate");if(btn){btn.disabled=true;btn.textContent="STARTING…";}appendLog("[INFO] Starting Amine PS4 exploit loader with "+file);window.startAminePS4().catch(function(e){activationStarted=false;if(btn){btn.disabled=false;btn.textContent="ACTIVATE PS4 →";}appendLog("[ERROR] "+(e&&e.message?e.message:String(e)));});}
-function cacheStatus(){var badge=document.getElementById("cache-badge"),c=window.applicationCache;if(!c){badge.textContent="BROWSER N/A";return;}function update(){var names=["UNCACHED","IDLE","CHECKING","DOWNLOADING","UPDATE READY","OBSOLETE"];badge.textContent=names[c.status]||"READY";}update();["checking","downloading","progress","cached","noupdate","updateready","error"].forEach(function(ev){c.addEventListener(ev,function(){update();if(ev==="cached")appendLog("[CACHE] Offline files cached.");if(ev==="error")appendLog("[CACHE] Cache update failed.");});});}
+function cacheStatus(){
+ var badge=document.getElementById("cache-badge"),c=window.applicationCache;
+ if(!badge)return;
+ if(!c){badge.textContent="APP CACHE N/A";appendLog("[CACHE] This browser does not expose AppCache.");return;}
+ var total=0,loaded=0;
+ function label(text){badge.textContent=text;}
+ function update(){var names=["NOT CACHED","IDLE","CHECKING","DOWNLOADING","UPDATE READY","OBSOLETE"];label(names[c.status]||"CACHE STATUS");}
+ update();
+ c.addEventListener("checking",function(){loaded=0;total=0;label("CHECKING…");appendLog("[CACHE] Checking local offline files.");});
+ c.addEventListener("downloading",function(){label("DOWNLOADING 0%");appendLog("[CACHE] Offline download started.");});
+ c.addEventListener("progress",function(e){
+   if(e&&typeof e.total==="number"&&e.total>0){total=e.total;loaded=e.loaded||0;label("DOWNLOADING "+Math.min(100,Math.round(loaded/total*100))+"%");}
+ });
+ c.addEventListener("cached",function(){label("OFFLINE READY");appendLog("[CACHE] All manifest files cached successfully.");});
+ c.addEventListener("noupdate",function(){label("OFFLINE READY");appendLog("[CACHE] Offline cache is already up to date.");});
+ c.addEventListener("updateready",function(){label("UPDATE READY");appendLog("[CACHE] New offline cache is ready. Reload to use it.");});
+ c.addEventListener("error",function(){label("CACHE ERROR");appendLog("[CACHE] Download failed. Keep the local host running and reload.");});
+}
 cacheStatus();try{var c=localStorage.getItem("ps4_payload_choice"),f=localStorage.getItem("ps4_payload_file");if(c&&f)syncPayloadUI(c,f);}catch(e){}
 </script>
 </body>
